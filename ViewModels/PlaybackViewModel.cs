@@ -63,6 +63,7 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NowPlayingTitle))]
     [NotifyPropertyChangedFor(nameof(NowPlayingArtist))]
+    [NotifyPropertyChangedFor(nameof(NowPlayingGenreDisplay))]
     [NotifyPropertyChangedFor(nameof(NowPlayingCoverArt))]
     [NotifyPropertyChangedFor(nameof(HasNowPlayingCoverArt))]
     [NotifyPropertyChangedFor(nameof(HasNowPlayingTrack))]
@@ -101,8 +102,11 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
 
     public bool IsNowPlayingFavorite => NowPlayingTrack?.IsFavorite ?? false;
 
-    /// <summary>Genre/year label for the lyrics header, mirroring <see cref="Track.GenreDisplay"/>.</summary>
-    public string NowPlayingGenreDisplay => NowPlayingTrack?.GenreDisplay ?? "Unknown Genre - Unknown Year";
+    /// <summary>Genre/year label for the lyrics header, computed directly from the now-playing track.</summary>
+    public string NowPlayingGenreDisplay => NowPlayingTrack is not null
+        ? (string.IsNullOrWhiteSpace(NowPlayingTrack.Genre) ? "Unknown Genre" : NowPlayingTrack.Genre) +
+          (NowPlayingTrack.Year > 0 ? $" - {NowPlayingTrack.Year}" : " - Unknown Year")
+        : "Unknown Genre - Unknown Year";
 
     [ObservableProperty]
     private bool _isLyricsView;
@@ -631,28 +635,20 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var lastIndex = Lyrics.Count - 1;
-        var firstTime = Lyrics[0].Time.TotalSeconds;
-        var lastTime = Lyrics[lastIndex].Time.TotalSeconds;
-        var lineTurn = lastIndex > 0 ? (lastTime - firstTime) / lastIndex : 0;
-
         var index = -1;
-        if (lineTurn > 0 && seconds > lastTime)
+        for (var i = 0; i < Lyrics.Count; i++)
         {
-            // Past the last timestamp, the next line is the first again.
-            var steps = (int)((seconds - lastTime) / lineTurn) + 1;
-            index = (lastIndex + steps) % Lyrics.Count;
-        }
-        else
-        {
-            for (var i = 0; i < Lyrics.Count; i++)
+            if (Lyrics[i].Time.TotalSeconds > seconds + 0.05)
             {
-                if (Lyrics[i].Time.TotalSeconds > seconds + 0.05)
-                {
-                    break;
-                }
-                index = i;
+                break;
             }
+            index = i;
+        }
+
+        // Clear the highlight at track end so the last line doesn't linger.
+        if (DurationSeconds > 0 && seconds >= DurationSeconds - 0.5)
+        {
+            index = -1;
         }
 
         if (index == _activeLyricIndex)

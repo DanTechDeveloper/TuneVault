@@ -280,7 +280,7 @@
                 </Panel>
             </Border>
 
-            <!-- Track Information: symmetric 32px gutters keep the title centered beside the Lyrics button -->
+            <!-- Track Information: symmetric 32px gutters keep the title centered -->
             <Grid ColumnDefinitions="32,*,32" ColumnSpacing="8">
                 <StackPanel Grid.Column="1" Spacing="5">
                     <TextBlock
@@ -302,21 +302,6 @@
                         TextWrapping="Wrap"
                         HorizontalAlignment="Center"/>
                 </StackPanel>
-
-                <Button Grid.Column="2"
-                        Width="32"
-                        Height="32"
-                        Padding="0"
-                        CornerRadius="16"
-                        HorizontalContentAlignment="Center"
-                        VerticalContentAlignment="Center"
-                        Background="Transparent"
-                        IsVisible="{Binding Playback.HasNowPlayingTrack}"
-                        Command="{Binding Playback.OpenLyricsCommand}"
-                        ToolTip.Tip="Lyrics">
-                    <materialIcons:MaterialIcon Kind="QueueMusic" Width="18" Height="18"
-                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
-                </Button>
             </Grid>
 
             <!-- Playback Progress -->
@@ -350,6 +335,23 @@
                 Orientation="Horizontal"
                 HorizontalAlignment="Center"
                 Spacing="6">
+                <!-- Lyrics first in Playback Controls -->
+                <Button
+                    Width="36"
+                    Height="36"
+                    Padding="0"
+                    CornerRadius="18"
+                    VerticalAlignment="Center"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    Background="Transparent"
+                    IsVisible="{Binding Playback.HasNowPlayingTrack}"
+                    Command="{Binding Playback.OpenLyricsCommand}"
+                    ToolTip.Tip="Lyrics">
+                    <materialIcons:MaterialIcon Kind="QueueMusic" Width="20" Height="20"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                </Button>
+
                 <Button
                     Width="36"
                     Height="36"
@@ -434,6 +436,24 @@
                                                    Foreground="{DynamicResource TextMutedBrush}"
                                                    IsVisible="{Binding !Playback.IsNowPlayingFavorite}"/>
                     </Panel>
+                </Button>
+
+                <!-- Edit modal after heart -->
+                <Button
+                    Width="36"
+                    Height="36"
+                    Padding="0"
+                    CornerRadius="18"
+                    VerticalAlignment="Center"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    Background="Transparent"
+                    IsVisible="{Binding Playback.HasNowPlayingTrack}"
+                    Command="{Binding Editor.EditTrackCommand}"
+                    CommandParameter="{Binding Playback.NowPlayingTrack}"
+                    ToolTip.Tip="Track info and tags">
+                    <materialIcons:MaterialIcon Kind="MoreVert" Width="20" Height="20"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
                 </Button>
             </StackPanel>
 

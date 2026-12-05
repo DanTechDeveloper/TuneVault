@@ -108,7 +108,7 @@ public class PlaybackLyricsTests
     }
 
     [AvaloniaFact]
-    public async Task UpdateActiveLyric_WrapsToFirstLineAfterLast()
+    public async Task UpdateActiveLyric_StaysOnLastLineAfterLastTimestamp_ClearsAtTrackEnd()
     {
         var lines = new[]
         {
@@ -125,15 +125,19 @@ public class PlaybackLyricsTests
             playback.PositionSeconds = 20;
             Assert.Equal("Last", playback.ActiveLyricLine!.Text);
 
-            // Past the last timestamp, the next line is the first again.
+            // Past the last timestamp, keep the last line active (no wrap/jump).
             playback.PositionSeconds = 25;
-            Assert.Equal("First", playback.ActiveLyricLine!.Text);
-
-            // And it keeps cycling through the block.
-            playback.PositionSeconds = 35;
-            Assert.Equal("Second", playback.ActiveLyricLine!.Text);
-            playback.PositionSeconds = 45;
             Assert.Equal("Last", playback.ActiveLyricLine!.Text);
+            Assert.True(playback.Lyrics[2].IsActive);
+            Assert.False(playback.Lyrics[0].IsActive);
+
+            playback.PositionSeconds = 99;
+            Assert.Equal("Last", playback.ActiveLyricLine!.Text);
+
+            // Near track end (duration 100s), clear highlight.
+            playback.PositionSeconds = 99.6;
+            Assert.Null(playback.ActiveLyricLine);
+            Assert.False(playback.Lyrics[2].IsActive);
         }
         finally { Cleanup(dbPath, tempFile); }
     }
@@ -178,5 +182,44 @@ public class PlaybackLyricsTests
             Assert.Contains(nameof(PlaybackViewModel.NowPlayingTrack), raised);
         }
         finally { Cleanup(dbPath, tempFile); }
+    }
+
+    [AvaloniaFact]
+    public void TrackSwitch_UpdatesNowPlayingGenreDisplay()
+    {
+        var (library, playback, _, _, track, dbPath, tempFile) = Create(TwoLines());
+        var tempFile2 = Path.Combine(Path.GetTempPath(), $"tunevault-lyrics-audio-{Guid.NewGuid()}.mp3");
+        try
+        {
+            track.Genre = "OPM";
+            track.Year = 2018;
+            playback.PlayTrackCommand.Execute(track);
+            Assert.Equal("OPM - 2018", playback.NowPlayingGenreDisplay);
+
+            File.WriteAllText(tempFile2, "dummy");
+            var track2 = new Track
+            {
+                FilePath = tempFile2,
+                Title = "Song 2",
+                Artist = "Artist 2",
+                Genre = "Rock",
+                Year = 1999,
+                Duration = TimeSpan.FromSeconds(100),
+            };
+            library.Tracks.Add(track2);
+
+            var raised = new System.Collections.Generic.List<string>();
+            playback.PropertyChanged += (_, e) => raised.Add(e.PropertyName ?? "");
+
+            playback.PlayTrackCommand.Execute(track2);
+
+            Assert.Equal("Rock - 1999", playback.NowPlayingGenreDisplay);
+            Assert.Contains(nameof(PlaybackViewModel.NowPlayingGenreDisplay), raised);
+        }
+        finally
+        {
+            try { File.Delete(tempFile2); } catch { }
+            Cleanup(dbPath, tempFile);
+        }
     }
 }

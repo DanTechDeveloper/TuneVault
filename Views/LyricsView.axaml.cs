@@ -50,24 +50,33 @@ public partial class LyricsView : UserControl
     private void AnchorActiveLine()
     {
         _scrollViewer ??= LyricsList.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
-        if (_scrollViewer is null)
-        {
-            return;
-        }
 
         if (_playback?.ActiveLyricLine is not { } line || !_playback.Lyrics.Contains(line))
         {
-            _scrollViewer.Offset = new Vector(0, 0);
+            _anchorPending = false;
+            if (_scrollViewer is not null)
+            {
+                _scrollViewer.Offset = new Vector(0, 0);
+            }
             return;
         }
 
-        LyricsList.ScrollIntoView(line);
         _anchorPending = true;
+        if (_scrollViewer is not null)
+        {
+            LyricsList.ScrollIntoView(line);
+        }
     }
 
     private void OnLayoutUpdated(object? sender, EventArgs e)
     {
-        if (!_anchorPending || _scrollViewer is null || _playback?.ActiveLyricLine is not { } line)
+        if (!_anchorPending)
+        {
+            return;
+        }
+
+        _scrollViewer ??= LyricsList.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+        if (_scrollViewer is null || _playback?.ActiveLyricLine is not { } line)
         {
             return;
         }
@@ -79,8 +88,20 @@ public partial class LyricsView : UserControl
         }
 
         var container = LyricsList.ContainerFromIndex(index);
-        if (container?.TranslatePoint(new Point(0, 0), _scrollViewer) is not { } point)
+        if (container is null)
         {
+            LyricsList.ScrollIntoView(line);
+            return;
+        }
+        if (container.TranslatePoint(new Point(0, 0), _scrollViewer) is not { } point)
+        {
+            return;
+        }
+
+        LyricsList.ScrollIntoView(line);
+        if (!ShouldCenterActiveLine(index, _playback.Lyrics.Count))
+        {
+            _anchorPending = false;
             return;
         }
 
@@ -91,6 +112,10 @@ public partial class LyricsView : UserControl
             _scrollViewer.Offset.X,
             AnchorOffset(_scrollViewer.Offset.Y, point.Y, anchorPx, maxOffset));
     }
+
+    // Center only in the middle: keep start/end lines natural.
+    public static bool ShouldCenterActiveLine(int activeIndex, int lineCount) =>
+        activeIndex > 0 && activeIndex < lineCount - 1;
 
     // Pure math so the anchor can be checked without a rendered view.
     public static double AnchorOffset(double currentOffset, double itemTop, double anchorPx, double maxOffset) =>
