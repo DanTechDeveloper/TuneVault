@@ -480,39 +480,48 @@ public sealed partial class MetadataEditorViewModel : ObservableObject
         {
             await Task.Run(() =>
             {
+                var tempPath = Path.Combine(
+                    Path.GetDirectoryName(track.FilePath)!,
+                    Path.GetFileNameWithoutExtension(track.FilePath) + ".tunevault-save" + Path.GetExtension(track.FilePath));
                 try
                 {
-                    using var tagFile = TagLib.File.Create(track.FilePath);
-                    tagFile.Tag.Title = newTitle;
-                    tagFile.Tag.Performers = new[] { newArtist };
-                    tagFile.Tag.AlbumArtists = new[] { string.IsNullOrWhiteSpace(track.AlbumArtist) ? newArtist : track.AlbumArtist! };
-                    tagFile.Tag.Album = newAlbum ?? "";
-                    tagFile.Tag.Genres = string.IsNullOrEmpty(newGenre) ? Array.Empty<string>() : new[] { newGenre };
-                    tagFile.Tag.Year = newYear;
-
-                    if (_editCoverArtChanged)
+                    // Save to a temp copy then replace so an open SoundFileReader (playing track) is not corrupted.
+                    File.Copy(track.FilePath, tempPath, overwrite: true);
+                    using (var tagFile = TagLib.File.Create(tempPath))
                     {
-                        if (EditPictureData is { Length: > 0 })
-                        {
-                            var pic = new TagLib.Picture(new TagLib.ByteVector(EditPictureData))
-                            {
-                                Type = TagLib.PictureType.FrontCover,
-                                Description = "Cover",
-                                MimeType = "image/jpeg"
-                            };
-                            tagFile.Tag.Pictures = new TagLib.IPicture[] { pic };
-                        }
-                        else
-                        {
-                            tagFile.Tag.Pictures = Array.Empty<TagLib.IPicture>();
-                        }
-                    }
+                        tagFile.Tag.Title = newTitle;
+                        tagFile.Tag.Performers = new[] { newArtist };
+                        tagFile.Tag.AlbumArtists = new[] { string.IsNullOrWhiteSpace(track.AlbumArtist) ? newArtist : track.AlbumArtist! };
+                        tagFile.Tag.Album = newAlbum ?? "";
+                        tagFile.Tag.Genres = string.IsNullOrEmpty(newGenre) ? Array.Empty<string>() : new[] { newGenre };
+                        tagFile.Tag.Year = newYear;
 
-                    tagFile.Save();
+                        if (_editCoverArtChanged)
+                        {
+                            if (EditPictureData is { Length: > 0 })
+                            {
+                                var pic = new TagLib.Picture(new TagLib.ByteVector(EditPictureData))
+                                {
+                                    Type = TagLib.PictureType.FrontCover,
+                                    Description = "Cover",
+                                    MimeType = "image/jpeg"
+                                };
+                                tagFile.Tag.Pictures = new TagLib.IPicture[] { pic };
+                            }
+                            else
+                            {
+                                tagFile.Tag.Pictures = Array.Empty<TagLib.IPicture>();
+                            }
+                        }
+
+                        tagFile.Save();
+                    }
+                    File.Move(tempPath, track.FilePath, overwrite: true);
                 }
                 catch (Exception ex)
                 {
                     System.Diagnostics.Debug.WriteLine($"Failed to save tags to file: {ex.Message}");
+                    try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
                 }
             });
         }
