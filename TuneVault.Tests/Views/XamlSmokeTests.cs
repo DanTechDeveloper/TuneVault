@@ -20,7 +20,8 @@ public class XamlSmokeTests
         var library = new LibraryViewModel(metadataReader, filePicker, repo);
         var playback = new PlaybackViewModel(new NaudioAudioPlayer(), library);
         var editor = new MetadataEditorViewModel(filePicker, library);
-        var vm = new MainWindowViewModel(library, playback, editor);
+        var folders = new FoldersViewModel(library);
+        var vm = new MainWindowViewModel(library, playback, editor, folders);
         return new MainWindow(vm);
     }
 
@@ -40,6 +41,14 @@ public class XamlSmokeTests
     }
 
     [AvaloniaFact]
+    public void MostPlayedView_Loads()
+    {
+        var w = CreateWindow();
+        var v = new MostPlayedView { DataContext = w.DataContext };
+        Assert.NotNull(v);
+    }
+
+    [AvaloniaFact]
     public void AlbumsView_Loads()
     {
         var w = CreateWindow();
@@ -52,6 +61,14 @@ public class XamlSmokeTests
     {
         var w = CreateWindow();
         var v = new AlbumArtistsView { DataContext = w.DataContext };
+        Assert.NotNull(v);
+    }
+
+    [AvaloniaFact]
+    public void FoldersView_Loads()
+    {
+        var w = CreateWindow();
+        var v = new FoldersView { DataContext = w.DataContext };
         Assert.NotNull(v);
     }
 

@@ -165,6 +165,12 @@
                 CommandParameter="{x:Static vm:NavigationTab.Favorites}"/>
 
         <Button Classes="nav-btn"
+                Classes.active="{Binding IsMostPlayedTab}"
+                Content="{materialIcons:MaterialIconTextExt Kind=TrendingUp, Text=Most Played}"
+                Command="{Binding SelectTabCommand}"
+                CommandParameter="{x:Static vm:NavigationTab.MostPlayed}"/>
+
+        <Button Classes="nav-btn"
                 Classes.active="{Binding IsAlbumsTab}"
                 Content="{materialIcons:MaterialIconTextExt Kind=Album, Text=Albums}"
                 Command="{Binding SelectTabCommand}"
@@ -188,6 +194,12 @@
                 Command="{Binding SelectTabCommand}"
                 CommandParameter="{x:Static vm:NavigationTab.Genres}"/>
 
+        <Button Classes="nav-btn"
+                Classes.active="{Binding IsFoldersTab}"
+                Content="{materialIcons:MaterialIconTextExt Kind=Folder, Text=Folders}"
+                Command="{Binding SelectTabCommand}"
+                CommandParameter="{x:Static vm:NavigationTab.Folders}"/>
+
         <Border Height="1"
                 Margin="4,8"
                 Background="{DynamicResource BorderSubtleBrush}"/>
@@ -204,10 +216,12 @@
                 <Grid>
                     <views:AllSongsView IsVisible="{Binding IsAllSongsTab}"/>
                     <views:FavoritesView IsVisible="{Binding IsFavoritesTab}"/>
+                    <views:MostPlayedView IsVisible="{Binding IsMostPlayedTab}"/>
                     <views:AlbumsView   IsVisible="{Binding IsAlbumsTab}"/>
                     <views:AlbumArtistsView IsVisible="{Binding IsAlbumArtists}"/>
                     <views:ArtistsView  IsVisible="{Binding IsArtistsTab}"/>
                     <views:GenresView   IsVisible="{Binding IsGenresTab}"/>
+                    <views:FoldersView  IsVisible="{Binding IsFoldersTab}"/>
                 </Grid>
             </Border>
 

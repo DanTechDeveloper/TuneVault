@@ -90,6 +90,7 @@ public partial class MainWindow : Window
         try
         {
             await viewModel.Library.LoadLibraryAsync();
+            viewModel.Folders.RefreshFolders();
             await viewModel.Playback.RestoreSessionAsync();
         }
         catch

@@ -75,4 +75,34 @@ public class TrackTests
         var t = new Track { PictureData = new byte[] { 1, 2, 3 } };
         Assert.True(t.HasCoverArt);
     }
+
+    [AvaloniaFact]
+    public void GenreDisplay_NotifiesOnGenreAndYearChange()
+    {
+        var t = new Track { Genre = "Rock", Year = 2001 };
+        var changed = new System.Collections.Generic.List<string>();
+        t.PropertyChanged += (_, e) => changed.Add(e.PropertyName ?? "");
+
+        t.Genre = "Jazz";
+        Assert.Contains(nameof(Track.GenreDisplay), changed);
+
+        changed.Clear();
+        t.Year = 1999;
+        Assert.Contains(nameof(Track.GenreDisplay), changed);
+    }
+
+    [AvaloniaFact]
+    public void EffectiveAlbumArtist_NotifiesOnAlbumArtistAndArtistChange()
+    {
+        var t = new Track { Artist = "A", AlbumArtist = null };
+        var changed = new System.Collections.Generic.List<string>();
+        t.PropertyChanged += (_, e) => changed.Add(e.PropertyName ?? "");
+
+        t.AlbumArtist = "B";
+        Assert.Contains(nameof(Track.EffectiveAlbumArtist), changed);
+
+        changed.Clear();
+        t.Artist = "C";
+        Assert.Contains(nameof(Track.EffectiveAlbumArtist), changed);
+    }
 }

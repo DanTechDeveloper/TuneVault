@@ -18,7 +18,8 @@ public class TabSortResetTests
         var library = new LibraryViewModel(metadataReader, filePicker, repo);
         var playback = new PlaybackViewModel(new NaudioAudioPlayer(), library);
         var editor = new MetadataEditorViewModel(filePicker, library);
-        var main = new MainWindowViewModel(library, playback, editor);
+        var folders = new FoldersViewModel(library);
+        var main = new MainWindowViewModel(library, playback, editor, folders);
         return (library, main, dbPath);
     }
 
@@ -69,6 +70,30 @@ public class TabSortResetTests
 
             main.CurrentTab = NavigationTab.AllSongs;
             Assert.Equal(SortContext.AllSongsTracks, library.SortContext);
+        }
+        finally { Cleanup(dbPath); }
+    }
+
+    [AvaloniaFact]
+    public void MostPlayedTab_TogglesAndResetsSort()
+    {
+        var (library, main, dbPath) = Create();
+        try
+        {
+            library.SortField = TrackSortField.Year;
+            library.IsSortDescending = true;
+
+            main.SelectTabCommand.Execute(NavigationTab.MostPlayed);
+
+            Assert.True(main.IsMostPlayedTab);
+            Assert.False(main.IsFavoritesTab);
+            Assert.Equal(SortContext.MostPlayedTracks, library.SortContext);
+            Assert.Equal(TrackSortField.PlayCount, library.SortField);
+            Assert.True(library.IsSortDescending);
+
+            main.SelectTabCommand.Execute(NavigationTab.AllSongs);
+            Assert.Equal(TrackSortField.Title, library.SortField);
+            Assert.False(library.IsSortDescending);
         }
         finally { Cleanup(dbPath); }
     }

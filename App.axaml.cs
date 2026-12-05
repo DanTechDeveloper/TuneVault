@@ -48,7 +48,8 @@ public partial class App : Application
 
             var library = new LibraryViewModel(metadataReader, filePicker, repository);
             var lyrics = new LyricsService();
-            var playback = new PlaybackViewModel(audioPlayer, library, repository, lyrics);
+            var folders = new FoldersViewModel(library);
+            var playback = new PlaybackViewModel(audioPlayer, library, repository, lyrics, folders);
 
             // Resolve the Audiometa API key without hard-coding it in source:
             // 1) AUDIOMETA_API_KEY env var, 2) appsettings.local.json (gitignored).
@@ -101,7 +102,7 @@ public partial class App : Application
 
             var audiometa = new LastFmService(apiKey);
             var editor = new MetadataEditorViewModel(filePicker, library, audiometa);
-            var viewModel = new MainWindowViewModel(library, playback, editor);
+            var viewModel = new MainWindowViewModel(library, playback, editor, folders);
 
             window = new MainWindow(viewModel);
             desktop.MainWindow = window;

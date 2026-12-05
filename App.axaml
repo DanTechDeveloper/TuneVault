@@ -18,6 +18,9 @@
         <Style Selector="ListBox ListBoxItem:selected:focus">
             <Setter Property="Background" Value="{DynamicResource SelectedRowBrush}"/>
         </Style>
+        <Style Selector="ComboBox">
+            <Setter Property="Background" Value="{DynamicResource SidebarBackgroundBrush}"/>
+        </Style>
     </Application.Styles>
 
     <Application.Resources>

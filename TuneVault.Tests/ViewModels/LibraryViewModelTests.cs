@@ -233,4 +233,31 @@ public class LibraryViewModelTests
         }
         finally { Cleanup(dbPath); }
     }
+
+    [AvaloniaFact]
+    public async Task SearchText_FiltersGenreSongs_ByMatchesSearch()
+    {
+        var (vm, dbPath) = CreateVm();
+        try
+        {
+            var repo = new SqliteLibraryRepository(dbPath);
+            await repo.AddRangeAsync(new[] {
+                new Track { FilePath = "/tmp/a.mp3", Title = "S1", Artist = "A", Genre = "Rock", Duration = TimeSpan.FromSeconds(10) },
+                new Track { FilePath = "/tmp/b.mp3", Title = "Nadarang", Artist = "B", Genre = "Rock", Duration = TimeSpan.FromSeconds(10) },
+            });
+            await vm.LoadLibraryAsync();
+            vm.CurrentTab = NavigationTab.Genres;
+            vm.SelectedGenre = vm.Genres.First(g => g.Name == "Rock");
+
+            vm.SearchText = "nadar";
+            await vm.ReloadSortedAsync(fromSearch: true);
+            Assert.Single(vm.GenreSongs);
+            Assert.Equal("Nadarang", vm.GenreSongs[0].Title);
+
+            vm.SearchText = "";
+            await vm.ReloadSortedAsync(fromSearch: true);
+            Assert.Equal(2, vm.GenreSongs.Count);
+        }
+        finally { Cleanup(dbPath); }
+    }
 }

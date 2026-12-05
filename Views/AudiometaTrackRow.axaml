@@ -15,23 +15,27 @@
     <Grid ColumnDefinitions="*,Auto,Auto"
           ColumnSpacing="10"
           Margin="4,6">
-        <StackPanel Grid.Column="0"
-                    Spacing="3"
-                    VerticalAlignment="Center">
-            <TextBlock Text="{Binding Name}"
+        <Grid Grid.Column="0"
+              RowDefinitions="Auto,Auto,Auto"
+              RowSpacing="3"
+              VerticalAlignment="Center">
+            <TextBlock Grid.Row="0"
+                       Text="{Binding Name}"
                        FontWeight="SemiBold"
                        TextTrimming="CharacterEllipsis"/>
 
-            <TextBlock Text="{Binding ArtistAlbum}"
+            <TextBlock Grid.Row="1"
+                       Text="{Binding ArtistAlbum}"
                        FontSize="{StaticResource FontSizeSmMd}"
                        Opacity="0.65"
                        TextTrimming="CharacterEllipsis"/>
 
-            <TextBlock Text="{Binding GenreDisplay}"
+            <TextBlock Grid.Row="2"
+                       Text="{Binding GenreDisplay}"
                        FontSize="{StaticResource FontSizeSm}"
                        Opacity="0.5"
                        TextTrimming="CharacterEllipsis"/>
-        </StackPanel>
+        </Grid>
 
         <TextBlock Grid.Column="1"
                    Text="{Binding DurationDisplay}"

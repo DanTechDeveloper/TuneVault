@@ -268,4 +268,53 @@ public class SqliteLibraryRepositoryEdgeTests : IDisposable
         await _repo.SetFavoriteAsync(stored.Id, true);
         Assert.True((await _repo.LoadAllAsync())[0].IsFavorite);
     }
+
+    [Fact]
+    public async Task IncrementPlayCountAsync_PersistsAndReloads()
+    {
+        await _repo.AddRangeAsync(new[] { MakeTrack("Played", "A") });
+        var stored = (await _repo.LoadAllAsync())[0];
+        Assert.Equal(0, stored.PlayCount);
+
+        await _repo.IncrementPlayCountAsync(stored.Id);
+        await _repo.IncrementPlayCountAsync(stored.Id);
+
+        Assert.Equal(2, (await _repo.LoadAllAsync())[0].PlayCount);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_PreservesPlayCount()
+    {
+        await _repo.AddRangeAsync(new[] { MakeTrack("Counted", "A") });
+        var stored = (await _repo.LoadAllAsync())[0];
+        await _repo.IncrementPlayCountAsync(stored.Id);
+
+        stored.Title = "Renamed";
+        await _repo.UpdateAsync(stored);
+
+        var reloaded = (await _repo.LoadAllAsync())[0];
+        Assert.Equal("Renamed", reloaded.Title);
+        Assert.Equal(1, reloaded.PlayCount);
+    }
+
+    [Fact]
+    public async Task InitializeAsync_FromV4_AddsPlayCountColumn()
+    {
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={_dbPath}"))
+        {
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "ALTER TABLE tracks DROP COLUMN play_count; PRAGMA user_version = 4;";
+            await command.ExecuteNonQueryAsync();
+        }
+
+        await _repo.InitializeAsync();
+
+        await _repo.AddRangeAsync(new[] { MakeTrack("Migrated", "A") });
+        var stored = (await _repo.LoadAllAsync())[0];
+        Assert.Equal(0, stored.PlayCount);
+
+        await _repo.IncrementPlayCountAsync(stored.Id);
+        Assert.Equal(1, (await _repo.LoadAllAsync())[0].PlayCount);
+    }
 }

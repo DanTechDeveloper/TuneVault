@@ -12,7 +12,7 @@
              x:Class="TuneVault.Views.TrackRow"
              x:DataType="models:Track">
 
-    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto"
+    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto"
           ColumnSpacing="10"
           Margin="4,6"
          >
@@ -36,37 +36,52 @@
             </Panel>
         </Border>
 
-        <StackPanel Grid.Column="1"
-                    Spacing="3"
-                    VerticalAlignment="Center">
-            <TextBlock Text="▶ NOW PLAYING"
+        <Grid Grid.Column="1"
+              RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+              RowSpacing="3"
+              VerticalAlignment="Center">
+            <TextBlock Grid.Row="0"
+                       Text="▶ NOW PLAYING"
                        FontSize="{StaticResource FontSizeMd}"
                        FontWeight="Bold"
                        Foreground="{DynamicResource NowPlayingBrush}"
                        IsVisible="{Binding IsPlaying}"/>
 
-            <TextBlock Text="{Binding Title}"
+            <TextBlock Grid.Row="1"
+                       Text="{Binding Title}"
                        FontWeight="SemiBold"
                        TextTrimming="CharacterEllipsis"
                        Classes.playing="{Binding IsPlaying}"/>
 
-            <TextBlock Text="{Binding ArtistAlbum}"
+            <TextBlock Grid.Row="2"
+                       Text="{Binding ArtistAlbum}"
                        FontSize="{StaticResource FontSizeSmMd}"
                        Opacity="0.65"/>
 
-            <TextBlock Text="{Binding GenreDisplay}"
+            <TextBlock Grid.Row="3"
+                       Text="{Binding GenreDisplay}"
                        FontSize="{StaticResource FontSizeSm}"
                        Opacity="0.5"
                        TextTrimming="CharacterEllipsis"/>
 
-            <TextBlock Text="⚠ File not found"
+            <TextBlock Grid.Row="4"
+                       Text="⚠ File not found"
                        FontSize="{StaticResource FontSizeSm}"
                        Opacity="0.75"
                        Foreground="{DynamicResource MissingFileBrush}"
                        IsVisible="{Binding IsMissing}"/>
-        </StackPanel>
+        </Grid>
 
-        <Button Grid.Column="2"
+        <TextBlock Grid.Column="2"
+                   Text="{Binding PlayCount}"
+                   VerticalAlignment="Center"
+                   HorizontalAlignment="Center"
+                   MinWidth="36"
+                   FontSize="{StaticResource FontSizeDisplay}"
+                   FontWeight="Bold"
+                   IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsMostPlayedTab}"/>
+
+        <Button Grid.Column="3"
                 Width="36"
                 Height="36"
                 Padding="0"
@@ -87,7 +102,7 @@
             </Panel>
         </Button>
 
-        <Button Grid.Column="3"
+        <Button Grid.Column="4"
                 Width="36"
                 Height="36"
                 Padding="0"
@@ -101,13 +116,13 @@
             <materialIcons:MaterialIcon Kind="{Binding PlayPauseIconKind}" Width="22" Height="22" Foreground="{DynamicResource TextPrimaryBrush}" Background="Transparent" />
         </Button>
 
-        <TextBlock Grid.Column="4"
+        <TextBlock Grid.Column="5"
                    Text="{Binding DurationDisplay}"
                    VerticalAlignment="Center"
                    FontSize="{StaticResource FontSizeSmMd}"
                    Opacity="0.65"/>
 
-        <Button Grid.Column="5"
+        <Button Grid.Column="6"
                 Content="⋮"
                 Width="28"
                 Height="28"

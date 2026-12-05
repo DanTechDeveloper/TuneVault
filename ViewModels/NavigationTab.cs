@@ -4,8 +4,10 @@ public enum NavigationTab
 {
     AllSongs,
     Favorites,
+    MostPlayed,
     Albums,
     Artists,
     AlbumArtists,
-    Genres
+    Genres,
+    Folders
 }

@@ -21,19 +21,24 @@ public sealed partial class Track : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ArtistAlbum))]
+    [NotifyPropertyChangedFor(nameof(EffectiveAlbumArtist))]
     private string _artist = "Unknown Artist";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EffectiveAlbumArtist))]
     private string? _albumArtist;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ArtistAlbum))]
+    [NotifyPropertyChangedFor(nameof(EffectiveAlbumArtist))]
     private string? _album;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GenreDisplay))]
     private string? _genre;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GenreDisplay))]
     private uint _year;
 
     /// <summary>Local audio file. Null for tracks created without a file.</summary>
@@ -78,6 +83,10 @@ public sealed partial class Track : ObservableObject
     public MaterialIconKind FavoriteIconKind => IsFavorite ? MaterialIconKind.Heart : MaterialIconKind.HeartOutline;
 
     public string FavoriteToolTip => IsFavorite ? "Remove from favorites" : "Add to favorites";
+
+    /// <summary>Number of times playback of this track has started. Persisted in SQLite.</summary>
+    [ObservableProperty]
+    private int _playCount;
 
     /// <summary>Combined artist/album label for the track row.</summary>
     public string ArtistAlbum => string.IsNullOrWhiteSpace(Album)

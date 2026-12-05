@@ -75,20 +75,20 @@
 
                 <!-- Metadata stays vertical, like a TrackRow text stack -->
                 <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Playback.NowPlayingTrack.Title}"
+                    <TextBlock Text="{Binding Playback.NowPlayingTitle}"
                                FontWeight="SemiBold"
                                TextWrapping="Wrap"
                                TextTrimming="CharacterEllipsis"
                                MaxLines="2"/>
 
-                    <TextBlock Text="{Binding Playback.NowPlayingTrack.ArtistAlbum}"
+                    <TextBlock Text="{Binding Playback.NowPlayingArtist}"
                                FontSize="{StaticResource FontSizeSmMd}"
                                Opacity="0.65"
                                TextWrapping="Wrap"
                                TextTrimming="CharacterEllipsis"
                                MaxLines="2"/>
 
-                    <TextBlock Text="{Binding Playback.NowPlayingTrack.GenreDisplay}"
+                    <TextBlock Text="{Binding Playback.NowPlayingGenreDisplay}"
                                FontSize="{StaticResource FontSizeSm}"
                                Opacity="0.5"
                                TextWrapping="Wrap"

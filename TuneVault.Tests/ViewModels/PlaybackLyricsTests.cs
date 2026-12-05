@@ -153,4 +153,30 @@ public class PlaybackLyricsTests
         }
         finally { Cleanup(dbPath, tempFile); }
     }
+
+    [AvaloniaFact]
+    public async Task MetadataEdit_RaisesLyricsNowPlayingProperties()
+    {
+        var (library, playback, _, _, track, dbPath, tempFile) = Create(TwoLines());
+        try
+        {
+            playback.PlayTrackCommand.Execute(track);
+            await playback.OpenLyricsCommand.ExecuteAsync(null);
+
+            var raised = new System.Collections.Generic.List<string>();
+            playback.PropertyChanged += (_, e) => raised.Add(e.PropertyName ?? "");
+
+            track.Title = "Nadarang";
+            track.Genre = "OPM";
+            track.Year = 2020;
+            library.ApplyTrackMetadata(track);
+
+            Assert.Equal("Nadarang", playback.NowPlayingTitle);
+            Assert.Equal("OPM - 2020", playback.NowPlayingGenreDisplay);
+            Assert.Contains(nameof(PlaybackViewModel.NowPlayingTitle), raised);
+            Assert.Contains(nameof(PlaybackViewModel.NowPlayingGenreDisplay), raised);
+            Assert.Contains(nameof(PlaybackViewModel.NowPlayingTrack), raised);
+        }
+        finally { Cleanup(dbPath, tempFile); }
+    }
 }

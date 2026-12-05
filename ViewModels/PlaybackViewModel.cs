@@ -23,6 +23,7 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
     private readonly LibraryViewModel _library;
     private readonly ILibraryRepository? _repository;
     private readonly ILyricsService? _lyricsService;
+    private readonly FoldersViewModel? _folders;
     private int _activeLyricIndex = -1;
     private double _volume = 0.8;
     private Track? _loadedTrack;
@@ -37,18 +38,21 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
     // which search-clear reselects can change even without user navigation).
     private NavigationTab _loadedQueueTab = NavigationTab.AllSongs;
     private bool _suppressSeek;
+    private bool _seekOccurred;
     private bool _disposed;
 
     public PlaybackViewModel(
         IAudioPlayer audioPlayer,
         LibraryViewModel library,
         ILibraryRepository? repository = null,
-        ILyricsService? lyricsService = null)
+        ILyricsService? lyricsService = null,
+        FoldersViewModel? folders = null)
     {
         _audioPlayer = audioPlayer;
         _library = library;
         _repository = repository;
         _lyricsService = lyricsService;
+        _folders = folders;
         _audioPlayer.Volume = (float)_volume;
 
         _library.PropertyChanged += OnLibraryPropertyChanged;
@@ -96,6 +100,9 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
     public bool HasNowPlayingTrack => NowPlayingTrack is not null;
 
     public bool IsNowPlayingFavorite => NowPlayingTrack?.IsFavorite ?? false;
+
+    /// <summary>Genre/year label for the lyrics header, mirroring <see cref="Track.GenreDisplay"/>.</summary>
+    public string NowPlayingGenreDisplay => NowPlayingTrack?.GenreDisplay ?? "Unknown Genre - Unknown Year";
 
     [ObservableProperty]
     private bool _isLyricsView;
@@ -164,8 +171,17 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
         if (wasPlaying &&
             !isPlaying &&
             DurationSeconds > 0 &&
+            _audioPlayer.Duration > TimeSpan.Zero &&
             _audioPlayer.Position >= _audioPlayer.Duration - TimeSpan.FromMilliseconds(500))
         {
+            // Count the finished track before Next() can replace or unload it.
+            // A manual seek disqualifies the whole play; auto-advance still happens.
+            var completed = _loadedTrack;
+            if (completed is not null && !_seekOccurred)
+            {
+                _ = RegisterPlayAsync(completed);
+            }
+
             // Track finished: auto-advance within the captured queue (the same
             // order Next uses). Next() no-ops at the boundary, so fall through.
             var before = _loadedTrack;
@@ -383,6 +399,9 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
             // the new track instantly "finishes" and skips a song.
             SetPosition(0);
             DurationSeconds = duration.TotalSeconds;
+            // Reset after the duration assignment: a slider Maximum change can
+            // write the clamped value back as PositionSeconds (a user-style seek).
+            _seekOccurred = false;
             if (autoPlay)
             {
                 _audioPlayer.Play();
@@ -455,11 +474,14 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// The track list the Next/Previous buttons navigate. Picks the list the user
-    /// is currently viewing (All Songs, album detail, or artist songs) so
-    /// navigation stays within the filtered context.
+    /// is currently viewing (All Songs, folder detail, album detail, or artist
+    /// songs) so navigation stays within the filtered context.
     /// </summary>
     private System.Collections.ObjectModel.ObservableCollection<Track> CurrentQueue =>
         _library.CurrentTab == NavigationTab.Favorites ? _library.FavoriteTracks :
+        _library.CurrentTab == NavigationTab.MostPlayed ? _library.MostPlayedTracks :
+        _library.CurrentTab == NavigationTab.Folders && _folders is { SelectedFolder: not null }
+            ? _folders.FolderSongs :
         _library.IsAlbumDetailView ? _library.AlbumTracks :
         _library.IsArtistDetailView ? _library.ArtistSongs :
         _library.IsGenreSongsView ? _library.GenreSongs :
@@ -467,6 +489,8 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
 
     private string CurrentQueueLabel =>
         _library.CurrentTab == NavigationTab.Favorites ? "Favorites" :
+        _library.CurrentTab == NavigationTab.MostPlayed ? "Most Played" :
+        _library.CurrentTab == NavigationTab.Folders && _folders is { SelectedFolder: not null } ? "Folder" :
         _library.IsAlbumDetailView ? "Album" :
         _library.IsArtistDetailView ? (_library.IsAlbumArtistsTab ? "Album Artist Songs" : "Artist Songs") :
         _library.IsGenreSongsView ? "Genre" :
@@ -474,6 +498,8 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
 
     private string CurrentQueueSource =>
         _library.CurrentTab == NavigationTab.Favorites ? "Favorites" :
+        _library.CurrentTab == NavigationTab.MostPlayed ? "MostPlayed" :
+        _library.CurrentTab == NavigationTab.Folders && _folders is { SelectedFolder: not null } ? "Folder" :
         _library.IsAlbumDetailView ? "Album" :
         _library.IsArtistDetailView ? "Artist" :
         _library.IsGenreSongsView ? "Genre" :
@@ -784,6 +810,10 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
             return;
         }
 
+        // Only user-driven position changes (the slider) reach here. Internal
+        // seeks use SetPosition(), which sets _suppressSeek.
+        _seekOccurred = true;
+
         try
         {
             _audioPlayer.Seek(TimeSpan.FromSeconds(value));
@@ -814,11 +844,19 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
         {
             case nameof(Track.Title):
                 OnPropertyChanged(nameof(NowPlayingTitle));
+                OnPropertyChanged(nameof(NowPlayingTrack));
                 break;
             case nameof(Track.Artist):
             case nameof(Track.Album):
             case nameof(Track.ArtistAlbum):
                 OnPropertyChanged(nameof(NowPlayingArtist));
+                OnPropertyChanged(nameof(NowPlayingTrack));
+                break;
+            case nameof(Track.Genre):
+            case nameof(Track.Year):
+            case nameof(Track.GenreDisplay):
+                OnPropertyChanged(nameof(NowPlayingGenreDisplay));
+                OnPropertyChanged(nameof(NowPlayingTrack));
                 break;
             case nameof(Track.CoverArt):
             case nameof(Track.PictureData):
@@ -977,6 +1015,7 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
             _loadedQueueLabel = "All Songs";
             _loadedQueueSource = "AllSongs";
             _loadedQueueTab = _library.CurrentTab;
+            _seekOccurred = false;
         }
 
         if (clearDisplay)
@@ -989,6 +1028,30 @@ public sealed partial class PlaybackViewModel : ObservableObject, IDisposable
         SetPosition(0);
 
         StopCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>
+    /// Records one completed play: refreshes the ranking immediately and persists
+    /// the counter. Called only from the track-end branch of RefreshPlayback(),
+    /// never on play start, session restore, or mid-track skips.
+    /// </summary>
+    private async Task RegisterPlayAsync(Track track)
+    {
+        track.PlayCount++;
+        _library.RefreshMostPlayedView();
+        if (_repository is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _repository.IncrementPlayCountAsync(track.Id);
+        }
+        catch
+        {
+            // A failed counter write must not interrupt playback.
+        }
     }
 
     private void ShowPlaybackToast(string title, string message)

@@ -1,0 +1,99 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression.blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:TuneVault.ViewModels"
+             xmlns:models="using:TuneVault.Models"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             mc:Ignorable="d"
+             d:DesignWidth="500"
+             d:DesignHeight="500"
+             x:Class="TuneVault.Views.FoldersView"
+             x:DataType="vm:MainWindowViewModel">
+
+    <Grid RowDefinitions="Auto,*">
+
+        <Grid Margin="0,0,0,12"
+              Background="{DynamicResource PanelBackgroundBrush}">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Command="{Binding Folders.BackToFoldersCommand}"
+                        IsVisible="{Binding Folders.IsFolderDetailView}"
+                        Padding="6"
+                        Background="Transparent"
+                        ToolTip.Tip="Back to folders">
+                    <materialIcons:MaterialIcon Kind="ArrowBack"
+                                               Width="22"
+                                               Height="22"
+                                               Foreground="{DynamicResource TextMutedBrush}"/>
+                </Button>
+
+                <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding Folders.SelectedFolder.Name, FallbackValue='Folders', TargetNullValue='Folders'}"
+                               FontSize="{StaticResource FontSizeXl}"
+                               FontWeight="SemiBold"/>
+
+                    <TextBlock Text="View music by directory"
+                               FontSize="{StaticResource FontSizeSmMd}"
+                               Opacity="0.6"
+                               IsVisible="{Binding !Folders.IsFolderDetailView}"/>
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+
+        <!-- Folders List -->
+        <ListBox Grid.Row="1"
+                 ItemsSource="{Binding Folders.Folders}"
+                 SelectedItem="{Binding Folders.SelectedFolder, Mode=TwoWay}"
+                 IsVisible="{Binding Folders.ShowFoldersList}">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="5">
+                        <materialIcons:MaterialIcon Kind="Folder" Width="24" Height="24" Foreground="{DynamicResource AccentBrush}"/>
+                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding TrackCount, StringFormat='{}{0} tracks'}" VerticalAlignment="Center" Opacity="0.6"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- Folders list no-results (search filtered to empty) -->
+        <Border Grid.Row="1"
+                Padding="32"
+                CornerRadius="10"
+                Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                IsVisible="{Binding Folders.ShowFoldersNoResults}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                <TextBlock Text="No folders match your search" FontSize="{StaticResource FontSizeHeading}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                <TextBlock Text="Try a different search term." FontSize="{StaticResource FontSizeMd}" Opacity="0.65" HorizontalAlignment="Center"/>
+                <Button Content="{materialIcons:MaterialIconTextExt Kind=CloseCircle, Text=Clear Field}" Command="{Binding Library.ClearSearchCommand}" HorizontalAlignment="Center" Margin="0,8,0,0" Padding="14,8" Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Folder Songs -->
+        <ListBox Grid.Row="1"
+                 x:Name="FolderSongsList"
+                 ItemsSource="{Binding Folders.FolderSongs}"
+                 SelectedItem="{Binding Library.SelectedTrack, Mode=TwoWay}"
+                 IsVisible="{Binding Folders.IsFolderDetailView}"
+                 ItemTemplate="{StaticResource TrackRowTemplate}">
+        </ListBox>
+
+        <!-- Folder songs no-results (search filtered to empty) -->
+        <Border Grid.Row="1"
+                Padding="32"
+                CornerRadius="10"
+                Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                IsVisible="{Binding Folders.ShowFolderSongsNoResults}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                <TextBlock Text="No tracks match your search" FontSize="{StaticResource FontSizeHeading}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                <TextBlock Text="Try a different search term." FontSize="{StaticResource FontSizeMd}" Opacity="0.65" HorizontalAlignment="Center"/>
+                <Button Content="{materialIcons:MaterialIconTextExt Kind=CloseCircle, Text=Clear Field}" Command="{Binding Library.ClearSearchCommand}" HorizontalAlignment="Center" Margin="0,8,0,0" Padding="14,8" Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold"/>
+            </StackPanel>
+        </Border>
+
+    </Grid>
+</UserControl>

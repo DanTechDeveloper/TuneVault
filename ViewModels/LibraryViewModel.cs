@@ -29,6 +29,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     private bool _searchClearNotified;
 
     private readonly List<Track> _allTracks = new();
+    public IEnumerable<Track> AllTracks => _allTracks;
 
     public LibraryViewModel(
         IAudioMetadataReader metadataReader,
@@ -54,6 +55,14 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(HasFavoriteTracks));
             OnPropertyChanged(nameof(ShowFavoritesEmpty));
             OnPropertyChanged(nameof(ShowFavoritesNoResults));
+        };
+
+        MostPlayedTracks = new ObservableCollection<Track>();
+        MostPlayedTracks.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasMostPlayedTracks));
+            OnPropertyChanged(nameof(ShowMostPlayedEmpty));
+            OnPropertyChanged(nameof(ShowMostPlayedNoResults));
         };
 
         Albums = new ObservableCollection<AlbumSummary>();
@@ -120,6 +129,13 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     public ObservableCollection<Track> FavoriteTracks { get; }
 
     public bool HasFavoriteTracks => FavoriteTracks.Count > 0;
+
+    public ObservableCollection<Track> MostPlayedTracks { get; }
+
+    public bool HasMostPlayedTracks => MostPlayedTracks.Count > 0;
+
+    public bool ShowMostPlayedEmpty => !IsSearchActive && !HasMostPlayedTracks;
+    public bool ShowMostPlayedNoResults => IsSearchActive && !HasMostPlayedTracks;
 
     public ObservableCollection<AlbumSummary> Albums { get; }
 
@@ -307,11 +323,11 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(SortFields));
             var options = SortFields;
             if (options.Count == 0) return;
-            // A new context (tab switch or drill-down) always starts from that
-            // context's default sort field and ascending order.
+            // A new context (tab switch or drill-down) starts from its first sort
+            // field. Most Played starts descending so the top track is first.
             _isResettingSort = true;
             SortField = options[0];
-            IsSortDescending = false;
+            IsSortDescending = value == SortContext.MostPlayedTracks;
             _isResettingSort = false;
         }
     }
@@ -328,6 +344,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         SortContext.AlbumTracks => new[] { TrackSortField.Title, TrackSortField.Artist, TrackSortField.Genre, TrackSortField.Year },
         SortContext.ArtistTracks => new[] { TrackSortField.Title, TrackSortField.Album, TrackSortField.Genre, TrackSortField.Year },
         SortContext.FavoritesTracks => new[] { TrackSortField.Title, TrackSortField.Artist, TrackSortField.Album, TrackSortField.Genre, TrackSortField.Year },
+        SortContext.MostPlayedTracks => new[] { TrackSortField.PlayCount, TrackSortField.Title, TrackSortField.Artist, TrackSortField.Album, TrackSortField.Genre, TrackSortField.Year },
         _ => new[] { TrackSortField.Title, TrackSortField.Artist, TrackSortField.Album, TrackSortField.Genre, TrackSortField.Year },    };
 
     [ObservableProperty]
@@ -562,6 +579,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
             RefreshTracksView();
             RefreshFavoritesView();
+            RefreshMostPlayedView();
             RefreshAlbumsView();
             RefreshArtistsView();
             RefreshGenresView();
@@ -598,6 +616,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
         RefreshTracksView();
         RefreshFavoritesView();
+        RefreshMostPlayedView();
         if (SelectedAlbum is not null)
         {
             RefreshAlbumTracksView();
@@ -626,7 +645,8 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Resets the shared sort field and direction to the default for the current
-    /// <see cref="SortContext"/> (first entry in <see cref="SortFields"/>, ascending).
+    /// <see cref="SortContext"/> (first entry in <see cref="SortFields"/>; ascending
+    /// except Most Played, which starts descending).
     /// Used when switching tabs so a sort picked in one view does not leak into
     /// another. Reloads the views once instead of once per property change.
     /// </summary>
@@ -636,7 +656,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
         _isResettingSort = true;
         SortField = defaultField;
-        IsSortDescending = false;
+        IsSortDescending = SortContext == SortContext.MostPlayedTracks;
         _isResettingSort = false;
 
         _ = ReloadSortedAsync();
@@ -652,6 +672,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         foreach (var t in _allTracks.Where(t => t.Id == trackId)) t.IsPlaying = isPlaying;
         foreach (var t in Tracks.Where(t => t.Id == trackId)) t.IsPlaying = isPlaying;
         foreach (var t in FavoriteTracks.Where(t => t.Id == trackId)) t.IsPlaying = isPlaying;
+        foreach (var t in MostPlayedTracks.Where(t => t.Id == trackId)) t.IsPlaying = isPlaying;
         foreach (var t in AlbumTracks.Where(t => t.Id == trackId)) t.IsPlaying = isPlaying;
         foreach (var t in ArtistSongs.Where(t => t.Id == trackId)) t.IsPlaying = isPlaying;
         foreach (var t in GenreSongs.Where(t => t.Id == trackId)) t.IsPlaying = isPlaying;
@@ -666,6 +687,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         foreach (var t in _allTracks.Where(t => t.Id == trackId)) t.IsFavorite = isFavorite;
         foreach (var t in Tracks.Where(t => t.Id == trackId)) t.IsFavorite = isFavorite;
         foreach (var t in FavoriteTracks.Where(t => t.Id == trackId)) t.IsFavorite = isFavorite;
+        foreach (var t in MostPlayedTracks.Where(t => t.Id == trackId)) t.IsFavorite = isFavorite;
         foreach (var t in AlbumTracks.Where(t => t.Id == trackId)) t.IsFavorite = isFavorite;
         foreach (var t in ArtistSongs.Where(t => t.Id == trackId)) t.IsFavorite = isFavorite;
         foreach (var t in GenreSongs.Where(t => t.Id == trackId)) t.IsFavorite = isFavorite;
@@ -683,6 +705,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         var targets = _allTracks.Where(t => t.Id == source.Id)
             .Concat(Tracks.Where(t => t.Id == source.Id))
             .Concat(FavoriteTracks.Where(t => t.Id == source.Id))
+            .Concat(MostPlayedTracks.Where(t => t.Id == source.Id))
             .Concat(AlbumTracks.Where(t => t.Id == source.Id))
             .Concat(ArtistSongs.Where(t => t.Id == source.Id))
             .Concat(GenreSongs.Where(t => t.Id == source.Id));
@@ -710,6 +733,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
         RefreshTracksView();
         RefreshFavoritesView();
+        RefreshMostPlayedView();
 
         RefreshAlbumsView();
         if (inSelectedAlbum)
@@ -783,6 +807,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         foreach (var t in _allTracks) t.IsPlaying = false;
         foreach (var t in Tracks) t.IsPlaying = false;
         foreach (var t in FavoriteTracks) t.IsPlaying = false;
+        foreach (var t in MostPlayedTracks) t.IsPlaying = false;
         foreach (var t in AlbumTracks) t.IsPlaying = false;
         foreach (var t in ArtistSongs) t.IsPlaying = false;
         foreach (var t in GenreSongs) t.IsPlaying = false;
@@ -791,7 +816,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     private static string NormalizeAlbum(string? album) =>
         string.IsNullOrWhiteSpace(album) ? "Unknown Album" : album.Trim();
 
-    private static bool MatchesSearch(Track t, string term)
+    public static bool MatchesSearch(Track t, string term)
     {
         if (string.IsNullOrWhiteSpace(term)) return true;
         var q = term.Trim();
@@ -840,6 +865,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
             newContext = CurrentTab switch
             {
                 NavigationTab.Favorites => SortContext.FavoritesTracks,
+                NavigationTab.MostPlayed => SortContext.MostPlayedTracks,
                 NavigationTab.Albums => SortContext.AlbumsList,
                 NavigationTab.Artists => SortContext.ArtistsList,
                 NavigationTab.AlbumArtists => SortContext.AlbumArtistsList,
@@ -882,6 +908,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         TrackSortField.Album => t.Album,
         TrackSortField.Genre => t.Genre,
         TrackSortField.Year => t.Year,
+        TrackSortField.PlayCount => t.PlayCount,
         TrackSortField.TotalDuration => t.Duration,
         TrackSortField.TotalTracks => t.Title,
         _ => t.Title,
@@ -912,6 +939,25 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         foreach (var track in ordered)
         {
             FavoriteTracks.Add(existing.TryGetValue(track.Id, out var kept) ? kept : track);
+        }
+    }
+
+    /// <summary>
+    /// Tracks that have actually been played, ranked by persisted play count.
+    /// Instances are reused by Id so playing state stays in sync across views.
+    /// </summary>
+    public void RefreshMostPlayedView()
+    {
+        var term = SearchText;
+        var ranked = SortTracks(_allTracks
+            .Where(t => t.PlayCount > 0)
+            .Where(t => MatchesSearch(t, term)));
+
+        var existing = MostPlayedTracks.ToDictionary(t => t.Id);
+        MostPlayedTracks.Clear();
+        foreach (var track in ranked)
+        {
+            MostPlayedTracks.Add(existing.TryGetValue(track.Id, out var kept) ? kept : track);
         }
     }
 
@@ -1111,7 +1157,10 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
             .Select(g => new GenreSummary(
                 g.Key,
                 g.Count(),
-                g.OrderBy(t => t.Title).FirstOrDefault()?.PictureData));
+                g.OrderBy(t => t.Title).FirstOrDefault()?.PictureData))
+            .Where(g => string.IsNullOrWhiteSpace(term)
+                        || g.Name.Contains(term.Trim(), StringComparison.OrdinalIgnoreCase))
+            .ToList();
         IOrderedEnumerable<GenreSummary> genreOrdered;
         switch (SortField)
         {
@@ -1141,6 +1190,17 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
             if (match is null && SelectedTrack is not null)
             {
                 match = Genres.FirstOrDefault(g => g.Name == NormalizeGenre(SelectedTrack.Genre));
+            }
+
+            // Keep an already-selected genre even if the current search hides it
+            // from the filtered sidebar; GenreSongs still filters by MatchesSearch.
+            if (match is null && selectedGenreName is not null)
+            {
+                match = _allTracks
+                    .Where(t => NormalizeGenre(t.Genre) == selectedGenreName)
+                    .GroupBy(t => NormalizeGenre(t.Genre))
+                    .Select(g => new GenreSummary(g.Key, g.Count(), null))
+                    .FirstOrDefault();
             }
 
             SelectedGenre = match;
@@ -1733,6 +1793,8 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
             if (Tracks[i].Id == track.Id) Tracks.RemoveAt(i);
         for (var i = FavoriteTracks.Count - 1; i >= 0; i--)
             if (FavoriteTracks[i].Id == track.Id) FavoriteTracks.RemoveAt(i);
+        for (var i = MostPlayedTracks.Count - 1; i >= 0; i--)
+            if (MostPlayedTracks[i].Id == track.Id) MostPlayedTracks.RemoveAt(i);
         for (var i = AlbumTracks.Count - 1; i >= 0; i--)
             if (AlbumTracks[i].Id == track.Id) AlbumTracks.RemoveAt(i);
         for (var i = ArtistSongs.Count - 1; i >= 0; i--)
@@ -1762,6 +1824,7 @@ public enum SortContext
 {
     AllSongsTracks,
     FavoritesTracks,
+    MostPlayedTracks,
     AlbumsList,
     AlbumTracks,
     ArtistsList,

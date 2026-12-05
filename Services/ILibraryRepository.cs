@@ -18,6 +18,7 @@ public enum AddOutcome
 public enum TrackSortField
 {
     Title,
+    PlayCount,
     Artist,
     Album,
     Genre,
@@ -66,6 +67,9 @@ public interface ILibraryRepository
 
     /// <summary>Sets the favorite flag without touching any metadata columns.</summary>
     Task SetFavoriteAsync(Guid id, bool isFavorite, CancellationToken cancellationToken = default);
+
+    /// <summary>Atomically increments the persisted play counter for a track.</summary>
+    Task IncrementPlayCountAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 

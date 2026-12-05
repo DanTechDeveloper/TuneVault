@@ -15,7 +15,7 @@ namespace TuneVault.Services;
 /// </summary>
 public sealed class SqliteLibraryRepository : ILibraryRepository
 {
-    private const int SchemaVersion = 4;
+    private const int SchemaVersion = 5;
 
     // SQLITE_CONSTRAINT_PRIMARYKEY / SQLITE_CONSTRAINT_UNIQUE
     private const int PrimaryKeyConstraint = 1555;
@@ -64,6 +64,7 @@ public sealed class SqliteLibraryRepository : ILibraryRepository
             year           INTEGER NOT NULL DEFAULT 0,
             duration_ticks INTEGER NOT NULL DEFAULT 0,
             is_favorite    INTEGER NOT NULL DEFAULT 0,
+            play_count     INTEGER NOT NULL DEFAULT 0,
             date_added     TEXT NOT NULL
         );
 
@@ -139,6 +140,20 @@ public sealed class SqliteLibraryRepository : ILibraryRepository
             }
         }
 
+        if (version < 5)
+        {
+            // v4 -> v5: add play_count column (idempotent: ignore if it already exists)
+            try
+            {
+                await ExecuteAsync(connection, transaction,
+                    "ALTER TABLE tracks ADD COLUMN play_count INTEGER NOT NULL DEFAULT 0;", cancellationToken);
+            }
+            catch (SqliteException)
+            {
+                // column already present (fresh DB created by SchemaSql above)
+            }
+        }
+
         await ExecuteAsync(connection, transaction, $"PRAGMA user_version = {SchemaVersion};", cancellationToken);
         transaction.Commit();
     }
@@ -159,6 +174,7 @@ public sealed class SqliteLibraryRepository : ILibraryRepository
             TrackSortField.Album => ("t.album COLLATE NOCASE", "CASE WHEN t.album IS NULL OR t.album = '' THEN 1 ELSE 0 END"),
             TrackSortField.Genre => ("t.genre COLLATE NOCASE", "CASE WHEN t.genre IS NULL OR t.genre = '' THEN 1 ELSE 0 END"),
             TrackSortField.Year => ("t.year", "CASE WHEN t.year = 0 THEN 1 ELSE 0 END"),
+            TrackSortField.PlayCount => ("t.play_count", "0"),
             TrackSortField.TotalDuration => ("t.duration", "0"),
             _ => ("t.title COLLATE NOCASE", "0"),
         };
@@ -170,7 +186,8 @@ public sealed class SqliteLibraryRepository : ILibraryRepository
 
         command.CommandText = $"""
             SELECT t.id, t.file_path, t.title, t.artist,
-                   t.album_artist, t.album, t.genre, t.year, t.duration_ticks, a.data, t.is_favorite
+                   t.album_artist, t.album, t.genre, t.year, t.duration_ticks, a.data, t.is_favorite,
+                   t.play_count
             FROM tracks t
             LEFT JOIN track_art a ON a.track_id = t.id
             ORDER BY {missingTerm}{column} {direction},
@@ -193,6 +210,7 @@ public sealed class SqliteLibraryRepository : ILibraryRepository
                 Duration = TimeSpan.FromTicks(reader.GetInt64(8)),
                 PictureData = reader.IsDBNull(9) ? null : (byte[])reader.GetValue(9),
                 IsFavorite = reader.GetInt64(10) != 0,
+                PlayCount = (int)reader.GetInt64(11),
             });
         }
 
@@ -347,6 +365,15 @@ public sealed class SqliteLibraryRepository : ILibraryRepository
         await using var command = connection.CreateCommand();
         command.CommandText = "UPDATE tracks SET is_favorite = $favorite WHERE id = $id;";
         command.Parameters.AddWithValue("$favorite", isFavorite ? 1 : 0);
+        command.Parameters.AddWithValue("$id", id.ToString("D"));
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task IncrementPlayCountAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE tracks SET play_count = play_count + 1 WHERE id = $id;";
         command.Parameters.AddWithValue("$id", id.ToString("D"));
         await command.ExecuteNonQueryAsync(cancellationToken);
     }

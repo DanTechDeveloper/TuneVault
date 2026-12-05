@@ -119,14 +119,14 @@ Without a key or an internet connection, the metadata editor keeps working in ma
   - `IAudioMetadataReader` / `SoundFileMetadataReader`: TagLibSharp and SoundFileReader metadata parser (incl. AlbumArtist).
   - `IAudiometaService` / `LastFmService`: Optional online track/artist lookup and cover downloads; all failures degrade to empty results.
   - `IFilePickerService` / `AvaloniaFilePickerService`: Audio and image file selection.
-  - `ILibraryRepository` / `SqliteLibraryRepository`: SQLite library storage, duplicate rules, schema v4 (album_artist, playback_state, is_favorite), and migrations.
+  - `ILibraryRepository` / `SqliteLibraryRepository`: SQLite library storage, duplicate rules, schema v5 (album_artist, playback_state, is_favorite, play_count), and migrations.
   - `ILyricsService` / `LyricsService` + `LrcParser`: reads a same-folder `.lrc` sidecar first, then embedded plain lyrics, and parses line timestamps into display lines.
   - `LibraryKeys`: Path/identity normalization shared by imports and the database.
 - `Views/`:
   - `MainWindow.axaml`: Main window layout with header, search bar, navigation sidebar, dynamic content, now playing sidebar, toast overlay, and modal overlays.
-  - `AllSongsView.axaml`, `FavoritesView.axaml`, `AlbumsView.axaml`, `AlbumArtistsView.axaml`, `ArtistsView.axaml`, `GenresView.axaml`: Library view tabs.
+  - `AllSongsView.axaml`, `FavoritesView.axaml`, `MostPlayedView.axaml`, `AlbumsView.axaml`, `AlbumArtistsView.axaml`, `ArtistsView.axaml`, `GenresView.axaml`: Library view tabs.
   - `LyricsView.axaml` / `LyricsView.axaml.cs`: focused lyrics panel that swaps with the default Now Playing content; the code-behind anchors the active line by setting `ScrollViewer.Offset`.
-  - `TrackRow.axaml`: Reusable track row control shared across views (cover, title, artist/album, favorite heart, play/pause, duration, edit, NOW PLAYING indicator).
+  - `TrackRow.axaml`: Reusable track row control shared across views (cover, title, artist/album, play count in Most Played, favorite heart, play/pause, duration, edit, NOW PLAYING indicator).
   - `AudiometaTrackRow.axaml`: Reusable row for Last.fm search results, with an "Use" button to apply metadata.
 - `App.axaml`: Application styles and shared resources (including `TrackRowTemplate`, `AudiometaTrackRowTemplate`, and `AlbumRowTemplate`).
 - `TuneVault.Tests/`: xUnit test project (Models, Services, ViewModels, Views smoke tests); online lookup is tested with a mocked `IAudiometaService`, so the suite needs no network.

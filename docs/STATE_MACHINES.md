@@ -32,6 +32,18 @@ Invariants:
   row (load + seek, never `Play`). `SaveSessionState` runs on window close and
   writes the last displayed track id, `PositionSeconds`, and `IsShuffle`; it
   no-ops when nothing is displayed so a close during startup keeps the row.
+- Play count increments only in the track-end branch of `RefreshPlayback()`, on
+  the track that finished — captured before `Next()` can replace or unload it —
+  and only when `_audioPlayer.Duration > 0` and no manual seek happened during
+  that load. `OnPositionSecondsChanged` sets `_seekOccurred` for user-driven
+  slider changes; `SetPosition()` is suppressed, so restore/restart clamps never
+  set it. Play start, pause/resume, mid-track skips, session restore, restarting
+  at the first track via `Previous`, and any manual seek (including a seek to
+  the exact end or a forward seek followed by listening on) never increment.
+  Auto-advance on seek-to-end is unchanged; only counting is gated. The flag is
+  reset after `DurationSeconds` is assigned on load and on unload, so the slider
+  Maximum writeback cannot disqualify the next track. The counter write is
+  fire-and-forget so it cannot block playback.
 
 ## SM2 View drill-down (`LibraryViewModel`)
 Fields: `SelectedAlbum`, `SelectedArtist`, `SelectedArtistAlbum`,
@@ -48,6 +60,13 @@ Invariants:
 - Favorites is a flat tab: `FavoriteTracks` is derived from `_allTracks` by
   `IsFavorite`, has no drill-down, and is refreshed on load, sort, search,
   metadata edit, and favorite toggle.
+- Most Played is a flat tab like Favorites: `MostPlayedTracks` keeps only tracks
+  with `PlayCount > 0`, filtered by search, and refreshed on load, sort/search,
+  metadata edit, removal, and every play. It has sort controls but no drill-down;
+  its queue source is `MostPlayed`. Its `SortFields` are PlayCount, Title, Artist,
+  Album, Genre, Year, and it is the only context that starts descending
+  (PlayCount first) — both the `SortContext` setter and `ResetSortToDefault()`
+  apply that exception.
 
 ## SM3 Import pipeline
 Fields: `IsLoading`, `LoadingProgress`, `LoadingStatusText`, `_libraryLoaded`.
@@ -69,8 +88,11 @@ to `_uiContext`. If no context is captured, it runs inline.
 ## SM7 Sort
 `SortField`, `IsSortDescending`, `SortContext`. `_loadedQueue` is rebuilt only
 when sort changes in the same view the track was played from. Queue sources are
-All Songs, Favorites, Album, Artist Songs, and Genre; Favorites uses the full
-sort field set (Title, Artist, Album, Genre, Year).
+All Songs, Favorites, Most Played, Album, Artist Songs, Genre, and Folder;
+Favorites uses the full sort field set (Title, Artist, Album, Genre, Year), and Most Played uses
+PlayCount, Title, Artist, Album, Genre, Year with a descending default. A new
+context resets to its first field ascending, except Most Played which resets to
+PlayCount descending.
 
 ## SM8 Track missingness
 `Track.IsMissing` is computed from disk at load and on play; never persisted.

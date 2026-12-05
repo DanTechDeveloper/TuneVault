@@ -87,6 +87,9 @@ public class PlaybackSearchContextTests
                 library.CurrentTab = NavigationTab.Genres;
                 library.SelectedGenre = library.Genres.First(a => a.Name == "Rock");
                 break;
+            case NavigationTab.MostPlayed:
+                library.CurrentTab = NavigationTab.MostPlayed;
+                break;
             default:
                 library.CurrentTab = NavigationTab.AllSongs;
                 break;
@@ -100,6 +103,18 @@ public class PlaybackSearchContextTests
         try
         {
             ConfigureContext(library, tab);
+            if (tab == NavigationTab.MostPlayed)
+            {
+                // Seed a deterministic ranking so the restored queue is MatchA,
+                // MatchB, PlainC, OtherD, OtherE.
+                var counts = new Dictionary<string, int>
+                {
+                    ["MatchA"] = 5, ["MatchB"] = 4, ["PlainC"] = 3,
+                    ["OtherD"] = 2, ["OtherE"] = 1,
+                };
+                foreach (var t in library.Tracks) t.PlayCount = counts[t.Title];
+                library.RefreshMostPlayedView();
+            }
             var player = MakePlayer();
             var vm = new PlaybackViewModel(player.Object, library);
 
@@ -156,6 +171,10 @@ public class PlaybackSearchContextTests
     public Task SingleResult_Genres() =>
         AssertClearRestoresQueue(NavigationTab.Genres, "MatchA", "MatchA", "MatchB");
 
+    [AvaloniaFact]
+    public Task SingleResult_MostPlayed() =>
+        AssertClearRestoresQueue(NavigationTab.MostPlayed, "MatchA", "MatchA", "MatchB");
+
     // Multiple-result searches: play the LAST result so Next must leave the
     // filtered queue. Before the fix this showed "Last track" instead.
 
@@ -178,6 +197,10 @@ public class PlaybackSearchContextTests
     [AvaloniaFact]
     public Task MultipleResults_Genres() =>
         AssertClearRestoresQueue(NavigationTab.Genres, "Match", "MatchB", "PlainC");
+
+    [AvaloniaFact]
+    public Task MultipleResults_MostPlayed() =>
+        AssertClearRestoresQueue(NavigationTab.MostPlayed, "Match", "MatchB", "PlainC");
 
     [AvaloniaFact]
     public async Task ClearSearch_RaisesSingleNotification()
@@ -243,7 +266,9 @@ public class PlaybackSearchContextTests
 
             // Switch to a different tab while the search is still active.
             library.CurrentTab = NavigationTab.Genres;
-            library.SelectedGenre = library.Genres.First(g => g.Name == "Rock");
+            // "Rock" may be hidden from the search-filtered Genres list; it is
+            // still a valid selected genre (only match/artist filtering applies).
+            library.SelectedGenre = new TuneVault.Models.GenreSummary("Rock", 1, null);
 
             player.Invocations.Clear();
             library.ClearSearchCommand.Execute(null);
